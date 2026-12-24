@@ -1,0 +1,25 @@
+{
+  "title": "Weber iGrill Mini",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Weber iGrill Mini",
+        "description": "Turn on the thermometer and disconnect the Weber app. Bluetooth address or example format is {address}. Connection is tried after saving. Leave the key blank if unavailable. Reconfiguring with an empty field clears any existing key.",
+        "data": {
+          "address": "Bluetooth address",
+          "pair": "Request Bluetooth pairing on connect",
+          "key": "Application key (experimental)"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Enter a colon-separated Bluetooth address.",
+      "invalid_key": "Enter 32 hexadecimal characters."
+    },
+    "abort": {
+      "already_configured": "Thermometer already configured.",
+      "reconfigure_successful": "Settings saved."
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "domain": "igrill_mini",
+  "name": "Weber iGrill Mini",
+  "bluetooth": [
+    {
+      "local_name": "iGrill_mini*",
+      "connectable": true
+    },
+    {
+      "local_name": "iGrill Mini*",
+      "connectable": true
+    },
+    {
+      "local_name": "iGrill mini*",
+      "connectable": true
+    },
+    {
+      "local_name": "iGrill_Mini*",
+      "connectable": true
+    },
+    {
+      "local_name": "iGrillMini*",
+      "connectable": true
+    }
+  ],
+  "codeowners": [
+    "@jasserdal"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "bluetooth"
+  ],
+  "documentation": "https://github.com/jasserdal/igrill_integration",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/jasserdal/igrill_integration/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
