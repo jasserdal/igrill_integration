@@ -5,7 +5,7 @@
     "step": {
       "user": {
         "title": "Weber iGrill Mini",
-        "description": "Turn on the thermometer and disconnect the Weber app. Bluetooth address or example format is {address}. Connection is tried after saving. Leave the key blank if unavailable. Reconfiguring with an empty field clears any existing key.",
+        "description": "Turn on the thermometer and disconnect the Weber app. Bluetooth address (example if none selected): {address}. Home Assistant will try to connect after you save. Leave the key blank if you do not have one. Saving a blank key clears any previously saved key.",
         "data": {
           "address": "Bluetooth address",
           "pair": "Request Bluetooth pairing on connect",

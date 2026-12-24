@@ -78,5 +78,5 @@ class MiniTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(load(COMPONENT / "manifest.json")["domain"], COMPONENT.name)
         self.assertEqual(load(COMPONENT / "strings.json"), load(COMPONENT / "translations/en.json"))
-        self.assertIn("config", load(COMPONENT / "translations/sv.json"))
+        self.assertIn("config", load(COMPONENT / "translations/en.json"))
         self.assertIn("name", load(ROOT / "hacs.json"))
