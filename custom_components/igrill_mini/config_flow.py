@@ -15,6 +15,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from . import DOMAIN, ERRORS
+from .bluez_pairing import pair_local
 from .protocol import PROBE, SERVICES, decode_temperature, initialize, normalize_unit, read_unit
 
 LOGGER = logging.getLogger(__name__)
@@ -128,7 +129,11 @@ async def verify(hass, address, pair, key, details=None, unit_setting="auto"):
                 return "wrong_model"
             if pair:
                 stage = "pair_failed"
-                if await client.pair() is False:
+                info = getattr(device, "details", None)
+                path = info.get("path") if isinstance(info, dict) else None
+                if isinstance(path, str) and path.startswith("/org/bluez/"):
+                    await pair_local(path, address)
+                elif await client.pair() is False:
                     return stage
             stage = "auth_failed" if key else "read_failed"
             await initialize(client, key, False)

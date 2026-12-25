@@ -35,7 +35,7 @@
       },
       "pair": {
         "title": "Pair and connect",
-        "description": "Device: {address}. Disconnect the Weber app and insert the probe. If you select a unit manually, match the thermometer setting. Leave pairing off for the first attempt. A blank key keeps any saved key.\n\n{diagnostic}",
+        "description": "Device: {address}. Confirm this is your Mini and disconnect the Weber app. Enable pairing for a new local Bluetooth bond. A temporary BlueZ agent handles this device during pairing. A blank key keeps any saved key.\n\n{diagnostic}",
         "data": {
           "pair": "Pair via Bluetooth (optional)",
           "key": "Application key (optional, experimental)",
@@ -69,7 +69,7 @@
       "unit_denied": "The probe responded, but the thermometer denied reading its unit. Select the unit set on your thermometer, then submit again.",
       "probe_denied": "The thermometer denied reading the probe itself (ATT 0x02). Choosing a different unit cannot resolve this. Check Bluetooth pairing and device access.",
       "pair_connection_failed": "The Bluetooth service could not maintain the connection for pairing. Keep the Mini awake, near the adapter and disconnected from the Weber app.",
-      "pair_auth_failed": "Bluetooth pairing authentication failed before the application key was used. Disconnect other phones and check for a previous bond on the thermometer and Bluetooth adapter.",
+      "pair_auth_failed": "Bluetooth pairing failed before application authentication. Check the host Bluetooth log for the same timestamp.",
       "pair_not_ready": "The Bluetooth adapter is not ready. Check its status in Home Assistant under Bluetooth.",
       "pair_invalid": "The Bluetooth service rejected the pairing request parameters. Check your Home Assistant and Bluetooth service versions.",
       "pair_permission": "The Bluetooth service denied the pairing request. Check the Bluetooth permissions on the Home Assistant host.",

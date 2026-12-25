@@ -44,6 +44,7 @@ def load_flow():
     modules = {
         "mini": NS(DOMAIN="igrill_mini", ERRORS=(OSError, ValueError, NotImplementedError)),
         "mini.protocol": protocol,
+        "mini.bluez_pairing": NS(pair_local=AsyncMock()),
         "homeassistant": NS(config_entries=NS(ConfigFlow=Flow, SOURCE_RECONFIGURE="reconfigure")),
         "homeassistant.components": NS(bluetooth=MagicMock()),
         "homeassistant.const": NS(CONF_ADDRESS="address"),
@@ -115,7 +116,16 @@ class TestPairing(unittest.IsolatedAsyncioTestCase):
         result = await self.flow.async_step_pair({"pair": True})
         self.assertEqual(result["errors"]["base"], "wrong_model")
         self.client.pair.assert_not_awaited()
+        self.mod.pair_local.assert_not_awaited()
         self.client.disconnect.assert_awaited_once()
+
+    async def test_local_pairing_uses_scoped_agent(self):
+        path = "/org/bluez/hci0/dev_00_11_22_33_44_55"
+        self.bt.async_ble_device_from_address.return_value = NS(details={"path": path})
+        result = await self.flow.async_step_pair({"pair": True})
+        self.mod.pair_local.assert_awaited_once_with(path, ADDRESS)
+        self.client.pair.assert_not_awaited()
+        self.assertFalse(result["data"]["pair"])
 
     async def test_not_visible(self):
         self.bt.async_ble_device_from_address.return_value = None
