@@ -2,7 +2,7 @@
 
 This experimental integration reads the probe temperature and battery level of an iGrill Mini or Mini V2 over Bluetooth. It works locally through Home Assistant's Bluetooth integration. No MQTT broker is required.
 
-**Test status** — Version 0.2.0 has been tested with simulated Bluetooth responses. Real hardware, Home Assistant and ESPHome proxy connections remain unverified. Some devices may require application authentication after Bluetooth pairing. The optional key mode uses an unverified protocol and requires a valid application key. No key is included.
+**Test status** — Version 0.2.1 has been tested with simulated Bluetooth responses. Real hardware, Home Assistant and ESPHome proxy connections remain unverified. Some devices may require application authentication after Bluetooth pairing. The optional key mode uses an unverified protocol and requires a valid application key. No key is included.
 
 ## Install with HACS
 

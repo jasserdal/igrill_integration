@@ -3,7 +3,7 @@
   "config": {
     "flow_title": "{name}",
     "step": {
-      "user": {
+      "connect": {
         "title": "Connect an iGrill Mini",
         "description": "Plug in the probe, turn on your iGrill Mini and disconnect the Weber app. Keep the thermometer near your Bluetooth adapter or active proxy.",
         "menu_options": {

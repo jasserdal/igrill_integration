@@ -79,14 +79,21 @@ class MiniFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
-        return self.async_show_menu(step_id="user", menu_options=["search", "manual"])
+        # Older frontends may still cache the address form under "user".
+        return self.async_show_menu(
+            step_id="connect",
+            menu_options={"search": "Search for iGrill Mini", "manual": "Enter Bluetooth address"},
+        )
 
     async def async_step_search(self, user_input=None):
         if user_input and user_input[CONF_ADDRESS] != "refresh":
             return await self.select_device(user_input[CONF_ADDRESS])
         devices = await search(self.hass, self._async_current_ids())
         if not devices:
-            return self.async_show_menu(step_id="empty", menu_options=["search", "manual"])
+            return self.async_show_menu(
+                step_id="empty",
+                menu_options={"search": "Search again", "manual": "Enter Bluetooth address"},
+            )
         options = [{"label": label, "value": addr} for addr, label in sorted(devices.items())]
         options.append({"label": "Search again", "value": "refresh"})
         return self.async_show_form(

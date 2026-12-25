@@ -1,6 +1,7 @@
 """Exercise the actual flow with simulated Home Assistant and BLE boundaries."""
 
 import asyncio
+import json
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import sys
@@ -82,10 +83,23 @@ class TestPairing(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(set(found), {ADDRESS, "4"})
         self.bt.async_register_callback.return_value.assert_called_once()
 
+    async def test_connect_menu_with_cached_address_form(self):
+        result = await self.flow.async_step_user()
+        old_steps = {"user": {"description": "Bluetooth address: {address}"}}
+        self.assertNotIn(result["step_id"], old_steps)
+        self.assertEqual(result["menu_options"], {
+            "search": "Search for iGrill Mini", "manual": "Enter Bluetooth address"
+        })
+        steps = json.loads((ROOT / "translations/en.json").read_text("utf-8"))["config"]["step"]
+        self.assertNotIn("{address}", steps[result["step_id"]]["description"])
+        self.assertEqual(result["menu_options"], steps[result["step_id"]]["menu_options"])
+
     async def test_empty_retry(self):
         with patch.object(self.mod, "search", return_value={}):
             result = await self.flow.async_step_search()
-        self.assertEqual(result["menu_options"], ["search", "manual"])
+        self.assertEqual(result["menu_options"], {
+            "search": "Search again", "manual": "Enter Bluetooth address"
+        })
 
     async def test_select_then_pair(self):
         result = await self.flow.async_step_search({"address": ADDRESS})
