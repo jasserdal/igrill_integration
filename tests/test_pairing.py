@@ -148,11 +148,30 @@ class TestPairing(unittest.IsolatedAsyncioTestCase):
         errors = json.loads((ROOT / "translations/en.json").read_text("utf-8"))["config"]["error"]
         for code, label in self.mod.PAIR_ERRORS.items():
             exc = OSError("private details")
-            exc.dbus_error = "org.bluez.Error." + code
+            exc.dbus_error = code if code.startswith("org.") else "org.bluez.Error." + code
             with self.assertLogs("mini.config_flow") as logs:
                 self.assertEqual(self.mod.connection_error("pair_failed", exc), label)
             self.assertNotIn("private details", str(logs.output))
             self.assertIn(label, errors)
+
+    async def test_dbus_diagnostic_in_form(self):
+        for name, message, label, expected in [
+            ("AuthenticationFailed", "", "pair_auth_failed", "AuthenticationFailed"),
+            ("ConnectionAttemptFailed", "", "pair_connection_failed", "ConnectionAttemptFailed"),
+            ("Failed", "No agent available", "pair_no_agent", "NoAgent"),
+            ("OtherFailure", "", "pair_failed", "OtherFailure"),
+        ]:
+            exc = OSError()
+            exc.dbus_error = "org.bluez.Error." + name
+            exc.dbus_error_details = message + " private details"
+            self.client.pair.side_effect = exc
+            with self.assertLogs("mini.config_flow") as logs:
+                result = await self.flow.async_step_pair({"pair": True})
+            self.assertEqual(result["errors"]["base"], label)
+            diagnostic = result["description_placeholders"]["diagnostic"]
+            self.assertIn(expected, diagnostic)
+            self.assertNotIn("private details", diagnostic + str(logs.output))
+        self.client.read_gatt_char.assert_not_awaited()
 
     async def test_failed_probe_not_saved(self):
         self.client.read_gatt_char.side_effect = OSError()

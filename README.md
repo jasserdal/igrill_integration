@@ -2,7 +2,7 @@
 
 This experimental integration reads the probe temperature and battery level of an iGrill Mini or Mini V2 over Bluetooth. It works locally through Home Assistant's Bluetooth integration. No MQTT broker is required.
 
-**Test status** — Version 0.2.4 has been tested with simulated Bluetooth responses. Real hardware, Home Assistant and ESPHome proxy connections remain unverified. Some devices may require application authentication after Bluetooth pairing. The optional key mode uses an unverified protocol and requires a valid application key. No key is included.
+**Test status** — Version 0.2.5 has been tested with simulated Bluetooth responses. Real hardware, Home Assistant and ESPHome proxy connections remain unverified. Some devices may require application authentication after Bluetooth pairing. The optional key mode uses an unverified protocol and requires a valid application key. No key is included.
 
 ## Install with HACS
 
@@ -26,7 +26,7 @@ For manual installation, copy the entire `custom_components/igrill_mini` folder 
 - Unplugging the probe makes the temperature unavailable. After the thermometer powers off, both sensors become unavailable on the next failed read. The integration retries automatically.
 - If the connection fails, search **Settings → System → Logs** for `igrill_mini`. For pairing or encryption errors, select **Reconfigure** on the integration entry and enable Bluetooth pairing. Pairing support depends on the adapter.
 - If application authentication is required, enter a valid 16-byte application key as 32 hexadecimal characters in the masked field. Home Assistant stores it in its configuration and may include it in backups. A blank field keeps the saved key. To remove it, leave the field blank and select **Remove saved key if the field is blank**.
-- If setup fails, note the diagnostic line above the error. The unit_read and probe_read stages indicate Bluetooth reads. The unit_format and probe_format stages indicate unexpected data. When [reporting a problem](https://github.com/jasserdal/igrill_integration/issues), include your Mini model, Home Assistant version, adapter type and a redacted error message. Never share your application key.
+- If setup fails, note the diagnostic line above the error. A pair_failed result occurs before application authentication. AuthenticationFailed indicates Bluetooth authentication failed, while ConnectionAttemptFailed points to the connection attempt. Neither confirms that an application key is required. The unit_read and probe_read stages indicate Bluetooth reads. The unit_format and probe_format stages indicate unexpected data. When [reporting a problem](https://github.com/jasserdal/igrill_integration/issues), include your Mini model, Home Assistant version, adapter type and a redacted error message. Never share your application key.
 
 ## Bluetooth proxy
 

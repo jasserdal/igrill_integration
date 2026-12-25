@@ -50,7 +50,7 @@
       "not_found": "Device out of range or unavailable. Turn it on and check your Bluetooth adapter or active proxy.",
       "cannot_connect": "Could not connect. Disconnect the Weber app and move the thermometer closer.",
       "wrong_model": "This device does not advertise an iGrill Mini service. Check the selected address.",
-      "pair_failed": "Bluetooth connected but pairing failed. Disconnect the Weber app. Clear the pairing checkbox and submit again to test the connection.",
+      "pair_failed": "Bluetooth pairing failed before the probe check. Note the diagnostic code above. If you already tried connecting without pairing, there is no need to repeat that test.",
       "auth_failed": "Application authentication failed. Check your key and try again.",
       "read_failed": "Connected but could not read probe data. Check the probe. If you have not tried pairing, enable it and retry. Some devices may require application authentication.",
       "pair_exists": "Already paired. Clear the pairing checkbox and submit again.",
@@ -67,7 +67,13 @@
       "unit_format": "The thermometer returned an unrecognized temperature unit. No temperature was assumed.",
       "probe_read": "The temperature unit was read successfully, but the probe read failed.",
       "unit_denied": "The probe responded, but the thermometer denied reading its unit. Select the unit set on your thermometer, then submit again.",
-      "probe_denied": "The thermometer denied reading the probe itself (ATT 0x02). Choosing a different unit cannot resolve this. Check Bluetooth pairing and device access."
+      "probe_denied": "The thermometer denied reading the probe itself (ATT 0x02). Choosing a different unit cannot resolve this. Check Bluetooth pairing and device access.",
+      "pair_connection_failed": "The Bluetooth service could not maintain the connection for pairing. Keep the Mini awake, near the adapter and disconnected from the Weber app.",
+      "pair_auth_failed": "Bluetooth pairing authentication failed before the application key was used. Disconnect other phones and check for a previous bond on the thermometer and Bluetooth adapter.",
+      "pair_not_ready": "The Bluetooth adapter is not ready. Check its status in Home Assistant under Bluetooth.",
+      "pair_invalid": "The Bluetooth service rejected the pairing request parameters. Check your Home Assistant and Bluetooth service versions.",
+      "pair_permission": "The Bluetooth service denied the pairing request. Check the Bluetooth permissions on the Home Assistant host.",
+      "pair_no_agent": "The Bluetooth service reported no available pairing agent. Check pairing support on the Home Assistant host."
     },
     "abort": {
       "already_configured": "Thermometer already configured.",

@@ -19,6 +19,15 @@ from .protocol import PROBE, SERVICES, decode_temperature, initialize, normalize
 
 LOGGER = logging.getLogger(__name__)
 PAIR_ERRORS = {
+    "AuthenticationFailed": "pair_auth_failed",
+    "ConnectionAttemptFailed": "pair_connection_failed",
+    "InvalidArguments": "pair_invalid",
+    "NotReady": "pair_not_ready",
+    "NotAuthorized": "pair_permission",
+    "NotPermitted": "pair_permission",
+    "org.freedesktop.DBus.Error.AccessDenied": "pair_permission",
+    "org.freedesktop.DBus.Error.NoReply": "pair_timeout",
+    "org.freedesktop.DBus.Error.UnknownObject": "pair_connection_failed",
     "AlreadyExists": "pair_exists",
     "NotSupported": "pair_unsupported",
     "AuthenticationTimeout": "pair_timeout",
@@ -42,8 +51,18 @@ def connection_error(stage, err, details=None):
     diagnostic = f"{stage} / {type(err).__name__}"
     if att is not None:
         diagnostic += f" / ATT 0x{att:02X}"
-    if reason in PAIR_ERRORS or reason in {"NotAuthorized", "NotPermitted", "NotConnected", "Failed"}:
+    if reason in PAIR_ERRORS or re.fullmatch(
+        r"org\.(?:bluez|freedesktop\.DBus)\.Error\.[A-Za-z][A-Za-z0-9_]{0,62}", code
+    ):
         diagnostic += f" / {reason}"
+    elif code:
+        diagnostic += " / unclassified D-Bus error"
+    # Avoid logging arbitrary backend text, which can include device identifiers.
+    if stage == "pair_failed" and reason == "Failed":
+        message = (getattr(err, "dbus_error_details", None) or "").lower()
+        if "no agent available" in message or "no default agent" in message:
+            reason = "NoAgent"
+            diagnostic += " / NoAgent"
     if details is not None:
         details["diagnostic"] = diagnostic
     LOGGER.warning("iGrill Mini setup: %s", diagnostic)
@@ -58,6 +77,8 @@ def connection_error(stage, err, details=None):
             return "missing_characteristic"
     if stage != "pair_failed":
         return stage
+    if reason == "NoAgent":
+        return "pair_no_agent"
     if isinstance(err, NotImplementedError):
         return "pair_unsupported"
     if isinstance(err, TimeoutError):
