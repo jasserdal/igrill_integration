@@ -2,7 +2,7 @@
 
 This experimental integration reads the probe temperature and battery level of an iGrill Mini or Mini V2 over Bluetooth. It works locally through Home Assistant's Bluetooth integration. No MQTT broker is required.
 
-**Test status** — Version 0.1.1 has been tested with simulated Bluetooth responses. Real hardware, Home Assistant and ESPHome proxy connections remain unverified. Some devices may require application authentication after Bluetooth pairing. The optional key mode uses an unverified protocol and requires a valid application key. No key is included.
+**Test status** — Version 0.2.0 has been tested with simulated Bluetooth responses. Real hardware, Home Assistant and ESPHome proxy connections remain unverified. Some devices may require application authentication after Bluetooth pairing. The optional key mode uses an unverified protocol and requires a valid application key. No key is included.
 
 ## Install with HACS
 
@@ -10,8 +10,13 @@ This experimental integration reads the probe temperature and battery level of a
 2. In HACS, open **⋮ → Custom repositories**. Add `https://github.com/jasserdal/igrill_integration` and select **Integration**.
 3. Download **Weber iGrill Mini** and restart Home Assistant.
 4. Insert the probe, turn on the thermometer near the adapter and disconnect the Weber app. If your phone reconnects automatically, temporarily turn off Bluetooth on the phone.
-5. Under **Settings → Devices & services**, confirm the discovered device or choose **Add integration → Weber iGrill Mini**. Select or enter the thermometer's Bluetooth address.
-6. Start with the default settings. Home Assistant saves the configuration before attempting to connect. Check that the temperature appears and compare it with a known reading.
+5. Under **Settings → Devices & services**, confirm the discovered device or choose **Add integration → Weber iGrill Mini**. Choose **Search for iGrill Mini** and select your thermometer by name and address. You can also enter its Bluetooth address manually. Automatically discovered devices go straight to the pairing screen.
+6. On **Pair and connect**, leave **Pair via Bluetooth** enabled for a new thermometer. Submit to pair and test the connection. For an existing Bluetooth bond, try clearing the checkbox. The integration saves the entry only after reading a valid probe packet. An unplugged probe can still return a valid packet.
+7. Check that the temperature appears and compare it with a known reading.
+
+**Already installed?** Update the integration in HACS, restart Home Assistant, then open the existing Weber iGrill Mini entry and choose **Reconfigure** to pair again. The search list hides configured devices. Reconfiguration briefly disconnects the thermometer. If verification fails, the previous settings remain in place.
+
+Search listens for four seconds and includes devices recently seen by Home Assistant. Choose **Search again** to refresh the list. A recently seen thermometer may have gone offline. Pairing can create a Bluetooth bond even if the subsequent probe check fails.
 
 For manual installation, copy the entire `custom_components/igrill_mini` folder to `/config/custom_components/igrill_mini`, restart Home Assistant and continue from step 4.
 
@@ -20,7 +25,7 @@ For manual installation, copy the entire `custom_components/igrill_mini` folder 
 - The integration reads temperature every 10 seconds and converts it to °C. It reads battery level on connection and every five minutes when supported.
 - Unplugging the probe makes the temperature unavailable. After the thermometer powers off, both sensors become unavailable on the next failed read. The integration retries automatically.
 - If the connection fails, search **Settings → System → Logs** for `igrill_mini`. For pairing or encryption errors, select **Reconfigure** on the integration entry and enable Bluetooth pairing. Pairing support depends on the adapter.
-- If application authentication is required, enter a valid 16-byte application key as 32 hexadecimal characters in the masked field. Home Assistant stores it in its configuration and may include it in backups. Leaving the field blank during reconfiguration clears the saved key.
+- If application authentication is required, enter a valid 16-byte application key as 32 hexadecimal characters in the masked field. Home Assistant stores it in its configuration and may include it in backups. A blank field keeps the saved key. To remove it, leave the field blank and select **Remove saved key if the field is blank**.
 - When [reporting a problem](https://github.com/jasserdal/igrill_integration/issues), include your Mini model, Home Assistant version, adapter type and a redacted error message. Never share your application key.
 
 ## Bluetooth proxy
@@ -29,6 +34,6 @@ Set up an [ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_prox
 
 ## Development
 
-Run `python -m unittest discover -s tests -v` with Python 3.12 or later and the `cryptography` package installed. The tests cover protocol data and metadata without starting Home Assistant.
+Run `python -m unittest discover -s tests -v` with Python 3.12 or later and the `cryptography` package installed. The tests cover discovery, pairing, protocol data and metadata without starting Home Assistant.
 
 Service identifiers and reading formats are based on [ESPHome iGrill](https://github.com/bendikwa/esphome-igrill) and [iGrill BLE](https://github.com/sanjay900/igrill). Connection management uses the [Home Assistant Bluetooth API](https://developers.home-assistant.io/docs/core/bluetooth/api/).

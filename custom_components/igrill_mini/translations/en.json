@@ -4,22 +4,58 @@
     "flow_title": "{name}",
     "step": {
       "user": {
-        "title": "Weber iGrill Mini",
-        "description": "Turn on the thermometer and disconnect the Weber app. Bluetooth address (example if none selected): {address}. Home Assistant will try to connect after you save. Leave the key blank if you do not have one. Saving a blank key clears any previously saved key.",
+        "title": "Connect an iGrill Mini",
+        "description": "Plug in the probe, turn on your iGrill Mini and disconnect the Weber app. Keep the thermometer near your Bluetooth adapter or active proxy.",
+        "menu_options": {
+          "search": "Search for iGrill Mini",
+          "manual": "Enter Bluetooth address"
+        }
+      },
+      "empty": {
+        "title": "No new iGrill Mini found",
+        "description": "Check that the thermometer is on and disconnected from your phone. Already configured devices are hidden. To pair one again, open its integration entry and choose Reconfigure.",
+        "menu_options": {
+          "search": "Search again",
+          "manual": "Enter Bluetooth address"
+        }
+      },
+      "search": {
+        "title": "Select your iGrill Mini",
+        "description": "Choose a thermometer to continue to pairing.",
         "data": {
-          "address": "Bluetooth address",
-          "pair": "Request Bluetooth pairing on connect",
-          "key": "Application key (experimental)"
+          "address": "Nearby devices"
+        }
+      },
+      "manual": {
+        "title": "Enter Bluetooth address",
+        "description": "Use the format AA:BB:CC:DD:EE:FF. The thermometer must be visible to Home Assistant.",
+        "data": {
+          "address": "Bluetooth address"
+        }
+      },
+      "pair": {
+        "title": "Pair and connect",
+        "description": "Device: {address}. Submit to connect and check the probe before saving. Leave pairing enabled for a new device. If already paired, try connecting without pairing. Leave the key blank unless you have an application key. A blank field keeps an existing key.",
+        "data": {
+          "pair": "Pair via Bluetooth",
+          "key": "Application key (optional, experimental)",
+          "clear_key": "Remove saved key if the field is blank"
         }
       }
     },
     "error": {
       "invalid_address": "Enter a colon-separated Bluetooth address.",
-      "invalid_key": "Enter 32 hexadecimal characters."
+      "invalid_key": "Enter 32 hexadecimal characters.",
+      "not_found": "Device out of range or unavailable. Turn it on and check your Bluetooth adapter or active proxy.",
+      "cannot_connect": "Could not connect. Disconnect the Weber app and move the thermometer closer.",
+      "wrong_model": "This device does not advertise an iGrill Mini service. Check the selected address.",
+      "pair_failed": "Bluetooth pairing failed. If already paired, clear the pairing checkbox. Otherwise try the local adapter and disconnect your phone.",
+      "auth_failed": "Application authentication failed. Check your key and try again.",
+      "read_failed": "Connected but could not read probe data. Check the probe and pairing. Some models require an application key."
     },
     "abort": {
       "already_configured": "Thermometer already configured.",
-      "reconfigure_successful": "Settings saved."
+      "reconfigure_successful": "Connection verified and settings saved."
     }
   }
 }

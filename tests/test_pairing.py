@@ -1,0 +1,135 @@
+"""Exercise the actual flow with simulated Home Assistant and BLE boundaries."""
+
+import asyncio
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+import sys
+from types import SimpleNamespace as NS
+import unittest
+from unittest.mock import AsyncMock, MagicMock, patch
+
+ROOT = Path(__file__).resolve().parents[1] / "custom_components" / "igrill_mini"
+ADDRESS = "00:11:22:33:44:55"
+
+
+class Flow:
+    source = "user"
+    hass = object()
+
+    def __init_subclass__(cls, **kwargs):
+        pass
+
+    def async_show_form(self, **kwargs):
+        return kwargs
+
+    async_show_menu = async_create_entry = async_update_reload_and_abort = async_show_form
+
+    def _abort_if_unique_id_configured(self):
+        pass
+
+    async def async_set_unique_id(self, address, **kwargs):
+        self.unique = address
+
+    def _async_current_ids(self):
+        return set()
+
+
+def load_flow():
+    spec = spec_from_file_location("mini.config_flow", ROOT / "config_flow.py")
+    flow = module_from_spec(spec)
+    protocol_spec = spec_from_file_location("mini.protocol", ROOT / "protocol.py")
+    protocol = module_from_spec(protocol_spec)
+    protocol_spec.loader.exec_module(protocol)
+    modules = {
+        "mini": NS(DOMAIN="igrill_mini", ERRORS=(OSError, ValueError, NotImplementedError)),
+        "mini.protocol": protocol,
+        "homeassistant": NS(config_entries=NS(ConfigFlow=Flow, SOURCE_RECONFIGURE="reconfigure")),
+        "homeassistant.components": NS(bluetooth=MagicMock()),
+        "homeassistant.const": NS(CONF_ADDRESS="address"),
+        "homeassistant.core": NS(callback=lambda f: f),
+        "homeassistant.helpers": NS(selector=MagicMock()),
+        "voluptuous": MagicMock(),
+        "bleak": NS(BleakClient=object),
+        "bleak_retry_connector": NS(establish_connection=AsyncMock()),
+    }
+    with patch.dict(sys.modules, modules):
+        spec.loader.exec_module(flow)
+    return flow
+
+
+class TestPairing(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.mod = load_flow()
+        self.flow = self.mod.MiniFlow()
+        self.flow.address = ADDRESS
+        self.bt = self.mod.bluetooth
+        self.client = MagicMock()
+        self.client.pair = AsyncMock(return_value=None)
+        self.client.disconnect = AsyncMock()
+        self.client.read_gatt_char = AsyncMock(side_effect=[bytes([1]), bytes([22, 0])])
+        self.mod.establish_connection.return_value = self.client
+
+    async def test_search_filters(self):
+        def info(address, name, services=()):
+            return NS(address=address, name=name, service_uuids=services)
+
+        self.bt.async_discovered_service_info.return_value = [
+            info(ADDRESS, "iGrill_mini"), info("2", "iGrill 3"),
+            info("3", "iGrill Mini"), info("4", None, list(self.mod.SERVICES)),
+        ]
+        with patch.object(asyncio, "sleep", new=AsyncMock()):
+            found = await self.mod.search(None, {"3"})
+        self.assertEqual(set(found), {ADDRESS, "4"})
+        self.bt.async_register_callback.return_value.assert_called_once()
+
+    async def test_empty_retry(self):
+        with patch.object(self.mod, "search", return_value={}):
+            result = await self.flow.async_step_search()
+        self.assertEqual(result["menu_options"], ["search", "manual"])
+
+    async def test_select_then_pair(self):
+        result = await self.flow.async_step_search({"address": ADDRESS})
+        self.assertEqual(result["step_id"], "pair")
+        self.client.pair.assert_not_awaited()
+        result = await self.flow.async_step_pair({"pair": True})
+        self.assertEqual(result["data"], {"address": ADDRESS, "key": "", "pair": False})
+        self.client.pair.assert_awaited_once()
+        self.client.disconnect.assert_awaited_once()
+
+    async def test_wrong_device(self):
+        self.client.services.get_service.return_value = None
+        result = await self.flow.async_step_pair({"pair": True})
+        self.assertEqual(result["errors"]["base"], "wrong_model")
+        self.client.pair.assert_not_awaited()
+        self.client.disconnect.assert_awaited_once()
+
+    async def test_not_visible(self):
+        self.bt.async_ble_device_from_address.return_value = None
+        result = await self.flow.async_step_pair({"pair": True})
+        self.assertEqual(result["errors"]["base"], "not_found")
+        self.mod.establish_connection.assert_not_awaited()
+
+    async def test_pairing_failure(self):
+        self.client.pair.side_effect = NotImplementedError()
+        result = await self.flow.async_step_pair({"pair": True})
+        self.assertEqual(result["errors"]["base"], "pair_failed")
+        self.client.disconnect.assert_awaited_once()
+
+    async def test_failed_probe_not_saved(self):
+        self.client.read_gatt_char.side_effect = OSError()
+        result = await self.flow.async_step_pair({"pair": False})
+        self.assertEqual(result["errors"]["base"], "read_failed")
+        self.client.pair.assert_not_awaited()
+        self.client.disconnect.assert_awaited_once()
+
+    async def test_existing_entry(self):
+        coordinator = NS(closed=False, lock=asyncio.Lock(), disconnect=AsyncMock())
+        entry = NS(data={"address": ADDRESS, "key": "ab" * 16}, runtime_data=coordinator)
+        self.flow.source = "reconfigure"
+        self.flow._get_reconfigure_entry = lambda: entry
+        self.flow.async_update_reload_and_abort = MagicMock()
+        with patch.object(self.mod, "verify", return_value=None) as verify:
+            await self.flow.async_step_reconfigure({"pair": True})
+        coordinator.disconnect.assert_awaited_once()
+        verify.assert_awaited_once_with(self.flow.hass, ADDRESS, True, "ab" * 16)
+        self.flow.async_update_reload_and_abort.assert_called_once()
