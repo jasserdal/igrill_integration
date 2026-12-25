@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import suppress
+import logging
 import re
 
 from bleak import BleakClient
@@ -15,6 +16,33 @@ from homeassistant.helpers import selector
 
 from . import DOMAIN, ERRORS
 from .protocol import SERVICES, initialize, read_probe
+
+LOGGER = logging.getLogger(__name__)
+PAIR_ERRORS = {
+    "AlreadyExists": "pair_exists",
+    "NotSupported": "pair_unsupported",
+    "AuthenticationTimeout": "pair_timeout",
+    "AuthenticationRejected": "pair_rejected",
+    "AuthenticationCanceled": "pair_canceled",
+    "InProgress": "pair_busy",
+}
+
+
+def connection_error(stage, err):
+    """Report known Bluetooth errors without exposing raw exception contents."""
+    code = getattr(err, "dbus_error", None) or ""
+    reason = code.removeprefix("org.bluez.Error.")
+    LOGGER.warning(
+        "iGrill Mini setup: %s (%s, %s)", stage, type(err).__name__,
+        reason if reason in PAIR_ERRORS else "no recognized Bluetooth code",
+    )
+    if stage != "pair_failed":
+        return stage
+    if isinstance(err, NotImplementedError):
+        return "pair_unsupported"
+    if isinstance(err, TimeoutError):
+        return "pair_timeout"
+    return PAIR_ERRORS.get(reason, stage)
 
 
 async def search(hass, configured):
@@ -65,8 +93,8 @@ async def verify(hass, address, pair, key):
             await initialize(client, key, False)
             stage = "read_failed"
             await read_probe(client)
-    except ERRORS:
-        return stage
+    except ERRORS as err:
+        return connection_error(stage, err)
     finally:
         if client is not None:
             with suppress(*ERRORS):
@@ -139,7 +167,7 @@ class MiniFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = (self._get_reconfigure_entry()
                  if self.source == config_entries.SOURCE_RECONFIGURE else None)
         errors = {}
-        pair = True
+        pair = False
         if user_input is not None:
             pair = user_input["pair"]
             key = user_input.get("key", "").strip()

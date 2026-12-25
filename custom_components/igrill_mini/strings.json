@@ -35,9 +35,9 @@
       },
       "pair": {
         "title": "Pair and connect",
-        "description": "Device: {address}. Submit to connect and check the probe before saving. Leave pairing enabled for a new device. If already paired, try connecting without pairing. Leave the key blank unless you have an application key. A blank field keeps an existing key.",
+        "description": "Device: {address}. Disconnect the Weber app and insert the probe. First try Submit with pairing off and the key blank. If the device requires Bluetooth pairing, enable it and retry. A blank key keeps any saved key.",
         "data": {
-          "pair": "Pair via Bluetooth",
+          "pair": "Pair via Bluetooth (optional)",
           "key": "Application key (optional, experimental)",
           "clear_key": "Remove saved key if the field is blank"
         }
@@ -49,9 +49,15 @@
       "not_found": "Device out of range or unavailable. Turn it on and check your Bluetooth adapter or active proxy.",
       "cannot_connect": "Could not connect. Disconnect the Weber app and move the thermometer closer.",
       "wrong_model": "This device does not advertise an iGrill Mini service. Check the selected address.",
-      "pair_failed": "Bluetooth pairing failed. If already paired, clear the pairing checkbox. Otherwise try the local adapter and disconnect your phone.",
+      "pair_failed": "Bluetooth connected but pairing failed. Disconnect the Weber app. Clear the pairing checkbox and submit again to test the connection.",
       "auth_failed": "Application authentication failed. Check your key and try again.",
-      "read_failed": "Connected but could not read probe data. Check the probe and pairing. Some models require an application key."
+      "read_failed": "Connected but could not read probe data. Check the probe. If you have not tried pairing, enable it and retry. Some devices may require application authentication.",
+      "pair_exists": "Already paired. Clear the pairing checkbox and submit again.",
+      "pair_unsupported": "This Bluetooth connection does not support explicit pairing. Clear the pairing checkbox and retry, or use a local Bluetooth adapter.",
+      "pair_timeout": "Bluetooth pairing timed out. Keep the thermometer awake and near the adapter. Disconnect the Weber app and retry.",
+      "pair_rejected": "Bluetooth pairing was rejected. Disconnect the Weber app and check that the thermometer is ready for pairing.",
+      "pair_busy": "Bluetooth pairing is already in progress. Wait for it to finish before retrying.",
+      "pair_canceled": "Bluetooth pairing was canceled. Keep the thermometer awake and retry."
     },
     "abort": {
       "already_configured": "Thermometer already configured.",

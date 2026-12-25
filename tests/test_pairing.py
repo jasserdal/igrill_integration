@@ -126,8 +126,33 @@ class TestPairing(unittest.IsolatedAsyncioTestCase):
     async def test_pairing_failure(self):
         self.client.pair.side_effect = NotImplementedError()
         result = await self.flow.async_step_pair({"pair": True})
-        self.assertEqual(result["errors"]["base"], "pair_failed")
+        self.assertEqual(result["errors"]["base"], "pair_unsupported")
+        self.client.read_gatt_char.assert_not_awaited()
         self.client.disconnect.assert_awaited_once()
+
+    async def test_direct_connection_default(self):
+        await self.flow.async_step_pair()
+        self.mod.vol.Required.assert_called_with("pair", default=False)
+        result = await self.flow.async_step_pair({"pair": False})
+        self.client.pair.assert_not_awaited()
+        self.assertEqual(result["data"]["address"], ADDRESS)
+        self.assertEqual(self.client.read_gatt_char.await_count, 2)
+
+    async def test_pair_timeout(self):
+        self.client.pair.side_effect = TimeoutError()
+        result = await self.flow.async_step_pair({"pair": True})
+        self.assertEqual(result["errors"]["base"], "pair_timeout")
+        self.client.read_gatt_char.assert_not_awaited()
+
+    async def test_pair_error_labels(self):
+        errors = json.loads((ROOT / "translations/en.json").read_text("utf-8"))["config"]["error"]
+        for code, label in self.mod.PAIR_ERRORS.items():
+            exc = OSError("private details")
+            exc.dbus_error = "org.bluez.Error." + code
+            with self.assertLogs("mini.config_flow") as logs:
+                self.assertEqual(self.mod.connection_error("pair_failed", exc), label)
+            self.assertNotIn("private details", str(logs.output))
+            self.assertIn(label, errors)
 
     async def test_failed_probe_not_saved(self):
         self.client.read_gatt_char.side_effect = OSError()

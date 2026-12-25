@@ -2,7 +2,7 @@
 
 This experimental integration reads the probe temperature and battery level of an iGrill Mini or Mini V2 over Bluetooth. It works locally through Home Assistant's Bluetooth integration. No MQTT broker is required.
 
-**Test status** — Version 0.2.1 has been tested with simulated Bluetooth responses. Real hardware, Home Assistant and ESPHome proxy connections remain unverified. Some devices may require application authentication after Bluetooth pairing. The optional key mode uses an unverified protocol and requires a valid application key. No key is included.
+**Test status** — Version 0.2.2 has been tested with simulated Bluetooth responses. Real hardware, Home Assistant and ESPHome proxy connections remain unverified. Some devices may require application authentication after Bluetooth pairing. The optional key mode uses an unverified protocol and requires a valid application key. No key is included.
 
 ## Install with HACS
 
@@ -11,7 +11,7 @@ This experimental integration reads the probe temperature and battery level of a
 3. Download **Weber iGrill Mini** and restart Home Assistant.
 4. Insert the probe, turn on the thermometer near the adapter and disconnect the Weber app. If your phone reconnects automatically, temporarily turn off Bluetooth on the phone.
 5. Under **Settings → Devices & services**, confirm the discovered device or choose **Add integration → Weber iGrill Mini**. Choose **Search for iGrill Mini** and select your thermometer by name and address. You can also enter its Bluetooth address manually. Automatically discovered devices go straight to the pairing screen.
-6. On **Pair and connect**, leave **Pair via Bluetooth** enabled for a new thermometer. Submit to pair and test the connection. For an existing Bluetooth bond, try clearing the checkbox. The integration saves the entry only after reading a valid probe packet. An unplugged probe can still return a valid packet.
+6. On **Pair and connect**, leave **Pair via Bluetooth** unchecked and submit to test the connection first. If the thermometer requires pairing, enable the checkbox and retry. An explicit pairing failure stops that attempt before the probe is read. The integration saves the entry only after reading a valid probe packet. An unplugged probe can still return a valid packet.
 7. Check that the temperature appears and compare it with a known reading.
 
 **Already installed?** Update the integration in HACS, restart Home Assistant, then open the existing Weber iGrill Mini entry and choose **Reconfigure** to pair again. The search list hides configured devices. Reconfiguration briefly disconnects the thermometer. If verification fails, the previous settings remain in place.
