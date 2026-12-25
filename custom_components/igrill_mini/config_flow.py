@@ -15,7 +15,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from . import DOMAIN, ERRORS
-from .protocol import SERVICES, initialize, read_probe
+from .protocol import PROBE, SERVICES, UNIT, decode_temperature, initialize, normalize_unit
 
 LOGGER = logging.getLogger(__name__)
 PAIR_ERRORS = {
@@ -28,14 +28,29 @@ PAIR_ERRORS = {
 }
 
 
-def connection_error(stage, err):
+def connection_error(stage, err, details=None):
     """Report known Bluetooth errors without exposing raw exception contents."""
     code = getattr(err, "dbus_error", None) or ""
     reason = code.removeprefix("org.bluez.Error.")
-    LOGGER.warning(
-        "iGrill Mini setup: %s (%s, %s)", stage, type(err).__name__,
-        reason if reason in PAIR_ERRORS else "no recognized Bluetooth code",
-    )
+    att = getattr(err, "code", None)
+    att = getattr(att, "value", att)
+    if not isinstance(att, int):
+        att = None
+    diagnostic = f"{stage} / {type(err).__name__}"
+    if att is not None:
+        diagnostic += f" / ATT 0x{att:02X}"
+    if reason in PAIR_ERRORS or reason in {"NotAuthorized", "NotPermitted", "NotConnected", "Failed"}:
+        diagnostic += f" / {reason}"
+    if details is not None:
+        details["diagnostic"] = diagnostic
+    LOGGER.warning("iGrill Mini setup: %s", diagnostic)
+    if stage in ("unit_read", "probe_read"):
+        if att in (5, 8, 12, 15) or reason == "NotAuthorized":
+            return "access_required"
+        if isinstance(err, TimeoutError):
+            return "read_timeout"
+        if type(err).__name__ == "BleakCharacteristicNotFoundError":
+            return "missing_characteristic"
     if stage != "pair_failed":
         return stage
     if isinstance(err, NotImplementedError):
@@ -73,7 +88,7 @@ async def search(hass, configured):
     return devices
 
 
-async def verify(hass, address, pair, key):
+async def verify(hass, address, pair, key, details=None):
     """Check the model before bonding and require a readable probe packet."""
     device = bluetooth.async_ble_device_from_address(hass, address, connectable=True)
     if device is None:
@@ -91,10 +106,16 @@ async def verify(hass, address, pair, key):
                     return stage
             stage = "auth_failed" if key else "read_failed"
             await initialize(client, key, False)
-            stage = "read_failed"
-            await read_probe(client)
+            stage = "unit_read"
+            unit = await client.read_gatt_char(UNIT)
+            stage = "unit_format"
+            unit = normalize_unit(unit)
+            stage = "probe_read"
+            packet = await client.read_gatt_char(PROBE)
+            stage = "probe_format"
+            decode_temperature(packet, unit)
     except ERRORS as err:
-        return connection_error(stage, err)
+        return connection_error(stage, err, details)
     finally:
         if client is not None:
             with suppress(*ERRORS):
@@ -168,6 +189,7 @@ class MiniFlow(config_entries.ConfigFlow, domain=DOMAIN):
                  if self.source == config_entries.SOURCE_RECONFIGURE else None)
         errors = {}
         pair = False
+        details = {"diagnostic": ""}
         if user_input is not None:
             pair = user_input["pair"]
             key = user_input.get("key", "").strip()
@@ -182,9 +204,9 @@ class MiniFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if coordinator and not coordinator.closed:
                     async with coordinator.lock:
                         await coordinator.disconnect()
-                        error = await verify(self.hass, self.address, pair, key)
+                        error = await verify(self.hass, self.address, pair, key, details)
                 else:
-                    error = await verify(self.hass, self.address, pair, key)
+                    error = await verify(self.hass, self.address, pair, key, details)
                 if not error:
                     # The adapter retains the bond. Do not pair on every reconnect.
                     data = {CONF_ADDRESS: self.address, "key": key, "pair": False}
@@ -206,5 +228,5 @@ class MiniFlow(config_entries.ConfigFlow, domain=DOMAIN):
             fields[vol.Optional("clear_key", default=False)] = bool
         return self.async_show_form(
             step_id="pair", data_schema=vol.Schema(fields), errors=errors,
-            description_placeholders={"address": self.address},
+            description_placeholders={"address": self.address, **details},
         )

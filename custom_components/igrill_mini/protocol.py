@@ -23,9 +23,17 @@ class Reading:
     battery: int | None
 
 
+def normalize_unit(unit: bytes) -> bytes:
+    """Accept 0/1 as one byte or a zero-extended little-endian word."""
+    if len(unit) not in (1, 2) or int.from_bytes(unit, "little") not in (0, 1):
+        raise ValueError("Invalid temperature unit")
+    return bytes(unit[:1])
+
+
 def decode_temperature(data: bytes, unit: bytes) -> float | None:
-    if len(data) < 2 or unit not in (bytes([0]), bytes([1])):
-        raise ValueError("Invalid probe data or temperature unit")
+    unit = normalize_unit(unit)
+    if len(data) < 2:
+        raise ValueError("Incomplete probe data")
     value = int.from_bytes(data[:2], "little", signed=True)
     if value == -2000:
         return None

@@ -157,9 +157,32 @@ class TestPairing(unittest.IsolatedAsyncioTestCase):
     async def test_failed_probe_not_saved(self):
         self.client.read_gatt_char.side_effect = OSError()
         result = await self.flow.async_step_pair({"pair": False})
-        self.assertEqual(result["errors"]["base"], "read_failed")
+        self.assertEqual(result["errors"]["base"], "unit_read")
         self.client.pair.assert_not_awaited()
         self.client.disconnect.assert_awaited_once()
+
+    async def test_read_diagnostics(self):
+        exc = OSError("private details")
+        exc.code = 5
+        for replies, expected, message in [
+            ([bytes([2])], "unit_format", "unit_format"),
+            ([bytes([1]), exc], "access_required", "probe_read / OSError / ATT 0x05"),
+            ([bytes([1]), b""], "probe_format", "probe_format"),
+            ([TimeoutError()], "read_timeout", "unit_read"),
+            ([bytes([1]), OSError()], "probe_read", "probe_read"),
+        ]:
+            with self.subTest(expected=expected):
+                self.client.read_gatt_char.side_effect = replies
+                result = await self.flow.async_step_pair({"pair": False})
+                self.assertEqual(result["errors"]["base"], expected)
+                diagnostic = result["description_placeholders"]["diagnostic"]
+                self.assertIn(message, diagnostic)
+                self.assertNotIn("private details", diagnostic)
+
+    async def test_extended_unit(self):
+        self.client.read_gatt_char.side_effect = [bytes([1, 0]), bytes([22, 0])]
+        result = await self.flow.async_step_pair({"pair": False})
+        self.assertEqual(result["data"]["address"], ADDRESS)
 
     async def test_existing_entry(self):
         coordinator = NS(closed=False, lock=asyncio.Lock(), disconnect=AsyncMock())
@@ -170,5 +193,5 @@ class TestPairing(unittest.IsolatedAsyncioTestCase):
         with patch.object(self.mod, "verify", return_value=None) as verify:
             await self.flow.async_step_reconfigure({"pair": True})
         coordinator.disconnect.assert_awaited_once()
-        verify.assert_awaited_once_with(self.flow.hass, ADDRESS, True, "ab" * 16)
+        verify.assert_awaited_once_with(self.flow.hass, ADDRESS, True, "ab" * 16, {"diagnostic": ""})
         self.flow.async_update_reload_and_abort.assert_called_once()

@@ -35,7 +35,7 @@
       },
       "pair": {
         "title": "Pair and connect",
-        "description": "Device: {address}. Disconnect the Weber app and insert the probe. First try Submit with pairing off and the key blank. If the device requires Bluetooth pairing, enable it and retry. A blank key keeps any saved key.",
+        "description": "Device: {address}. Disconnect the Weber app and insert the probe. Try Submit with pairing off first. Leave the key blank to keep any saved key.\n\n{diagnostic}",
         "data": {
           "pair": "Pair via Bluetooth (optional)",
           "key": "Application key (optional, experimental)",
@@ -57,7 +57,14 @@
       "pair_timeout": "Bluetooth pairing timed out. Keep the thermometer awake and near the adapter. Disconnect the Weber app and retry.",
       "pair_rejected": "Bluetooth pairing was rejected. Disconnect the Weber app and check that the thermometer is ready for pairing.",
       "pair_busy": "Bluetooth pairing is already in progress. Wait for it to finish before retrying.",
-      "pair_canceled": "Bluetooth pairing was canceled. Keep the thermometer awake and retry."
+      "pair_canceled": "Bluetooth pairing was canceled. Keep the thermometer awake and retry.",
+      "read_timeout": "The Bluetooth read timed out. Keep the thermometer awake and close to the adapter.",
+      "access_required": "Bluetooth reported insufficient access. Check pairing and adapter support. This does not identify an application key requirement.",
+      "unit_read": "Connected, but could not read the temperature unit. The probe value has not been read yet.",
+      "missing_characteristic": "The expected Bluetooth characteristic is missing. Check the Mini model and firmware.",
+      "probe_format": "The probe returned incomplete or out-of-range data. Check the probe connection.",
+      "unit_format": "The thermometer returned an unrecognized temperature unit. No temperature was assumed.",
+      "probe_read": "The temperature unit was read successfully, but the probe read failed."
     },
     "abort": {
       "already_configured": "Thermometer already configured.",
