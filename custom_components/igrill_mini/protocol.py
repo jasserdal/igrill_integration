@@ -66,8 +66,17 @@ async def initialize(client, key: str, pair: bool):
     await client.write_gatt_char(RESPONSE, answer, response=True)
 
 
-async def read_probe(client):
-    unit = await client.read_gatt_char(UNIT)
+async def read_unit(client, setting="auto"):
+    """Manual settings describe the thermometer's output, not HA display units."""
+    if setting == "auto":
+        return await client.read_gatt_char(UNIT)
+    if setting not in ("celsius", "fahrenheit"):
+        raise ValueError("Invalid thermometer unit setting")
+    return bytes([int(setting == "celsius")])
+
+
+async def read_probe(client, setting="auto"):
+    unit = await read_unit(client, setting)
     return decode_temperature(await client.read_gatt_char(PROBE), unit)
 
 

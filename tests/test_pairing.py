@@ -106,7 +106,7 @@ class TestPairing(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["step_id"], "pair")
         self.client.pair.assert_not_awaited()
         result = await self.flow.async_step_pair({"pair": True})
-        self.assertEqual(result["data"], {"address": ADDRESS, "key": "", "pair": False})
+        self.assertEqual(result["data"], {"address": ADDRESS, "key": "", "pair": False, "unit": "auto"})
         self.client.pair.assert_awaited_once()
         self.client.disconnect.assert_awaited_once()
 
@@ -184,6 +184,22 @@ class TestPairing(unittest.IsolatedAsyncioTestCase):
         result = await self.flow.async_step_pair({"pair": False})
         self.assertEqual(result["data"]["address"], ADDRESS)
 
+    async def test_unit_denied_checks_probe_without_assuming_scale(self):
+        denied = OSError()
+        denied.code = 2
+        for reply, error in [(bytes([72, 0]), "unit_denied"), (denied, "probe_denied")]:
+            self.client.read_gatt_char.side_effect = [denied, reply]
+            result = await self.flow.async_step_pair({"pair": False})
+            self.assertEqual(result["errors"]["base"], error)
+            self.client.read_gatt_char.assert_awaited_with(self.mod.PROBE)
+            self.assertNotIn("data", result)
+
+    async def test_manual_unit_saved_after_probe_check(self):
+        self.client.read_gatt_char.side_effect = [bytes([72, 0])]
+        result = await self.flow.async_step_pair({"pair": False, "unit": "celsius"})
+        self.client.read_gatt_char.assert_awaited_once_with(self.mod.PROBE)
+        self.assertEqual(result["data"]["unit"], "celsius")
+
     async def test_existing_entry(self):
         coordinator = NS(closed=False, lock=asyncio.Lock(), disconnect=AsyncMock())
         entry = NS(data={"address": ADDRESS, "key": "ab" * 16}, runtime_data=coordinator)
@@ -193,5 +209,5 @@ class TestPairing(unittest.IsolatedAsyncioTestCase):
         with patch.object(self.mod, "verify", return_value=None) as verify:
             await self.flow.async_step_reconfigure({"pair": True})
         coordinator.disconnect.assert_awaited_once()
-        verify.assert_awaited_once_with(self.flow.hass, ADDRESS, True, "ab" * 16, {"diagnostic": ""})
+        verify.assert_awaited_once_with(self.flow.hass, ADDRESS, True, "ab" * 16, {"diagnostic": ""}, "auto")
         self.flow.async_update_reload_and_abort.assert_called_once()

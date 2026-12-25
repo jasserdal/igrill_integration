@@ -35,11 +35,12 @@
       },
       "pair": {
         "title": "Pair and connect",
-        "description": "Device: {address}. Disconnect the Weber app and insert the probe. Try Submit with pairing off first. Leave the key blank to keep any saved key.\n\n{diagnostic}",
+        "description": "Device: {address}. Disconnect the Weber app and insert the probe. If you select a unit manually, match the thermometer setting. Leave pairing off for the first attempt. A blank key keeps any saved key.\n\n{diagnostic}",
         "data": {
           "pair": "Pair via Bluetooth (optional)",
           "key": "Application key (optional, experimental)",
-          "clear_key": "Remove saved key if the field is blank"
+          "clear_key": "Remove saved key if the field is blank",
+          "unit": "Thermometer unit"
         }
       }
     },
@@ -64,7 +65,9 @@
       "missing_characteristic": "The expected Bluetooth characteristic is missing. Check the Mini model and firmware.",
       "probe_format": "The probe returned incomplete or out-of-range data. Check the probe connection.",
       "unit_format": "The thermometer returned an unrecognized temperature unit. No temperature was assumed.",
-      "probe_read": "The temperature unit was read successfully, but the probe read failed."
+      "probe_read": "The temperature unit was read successfully, but the probe read failed.",
+      "unit_denied": "The probe responded, but the thermometer denied reading its unit. Select the unit set on your thermometer, then submit again.",
+      "probe_denied": "The thermometer denied reading the probe itself (ATT 0x02). Choosing a different unit cannot resolve this. Check Bluetooth pairing and device access."
     },
     "abort": {
       "already_configured": "Thermometer already configured.",

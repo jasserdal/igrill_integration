@@ -15,7 +15,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 
 from . import DOMAIN, ERRORS
-from .protocol import PROBE, SERVICES, UNIT, decode_temperature, initialize, normalize_unit
+from .protocol import PROBE, SERVICES, decode_temperature, initialize, normalize_unit, read_unit
 
 LOGGER = logging.getLogger(__name__)
 PAIR_ERRORS = {
@@ -28,14 +28,17 @@ PAIR_ERRORS = {
 }
 
 
+def att_code(err):
+    code = getattr(err, "code", None)
+    value = getattr(code, "value", code)
+    return value if isinstance(value, int) else None
+
+
 def connection_error(stage, err, details=None):
     """Report known Bluetooth errors without exposing raw exception contents."""
     code = getattr(err, "dbus_error", None) or ""
     reason = code.removeprefix("org.bluez.Error.")
-    att = getattr(err, "code", None)
-    att = getattr(att, "value", att)
-    if not isinstance(att, int):
-        att = None
+    att = att_code(err)
     diagnostic = f"{stage} / {type(err).__name__}"
     if att is not None:
         diagnostic += f" / ATT 0x{att:02X}"
@@ -45,6 +48,8 @@ def connection_error(stage, err, details=None):
         details["diagnostic"] = diagnostic
     LOGGER.warning("iGrill Mini setup: %s", diagnostic)
     if stage in ("unit_read", "probe_read"):
+        if att == 2:
+            return "unit_denied" if stage == "unit_read" else "probe_denied"
         if att in (5, 8, 12, 15) or reason == "NotAuthorized":
             return "access_required"
         if isinstance(err, TimeoutError):
@@ -88,7 +93,7 @@ async def search(hass, configured):
     return devices
 
 
-async def verify(hass, address, pair, key, details=None):
+async def verify(hass, address, pair, key, details=None, unit_setting="auto"):
     """Check the model before bonding and require a readable probe packet."""
     device = bluetooth.async_ble_device_from_address(hass, address, connectable=True)
     if device is None:
@@ -107,7 +112,15 @@ async def verify(hass, address, pair, key, details=None):
             stage = "auth_failed" if key else "read_failed"
             await initialize(client, key, False)
             stage = "unit_read"
-            unit = await client.read_gatt_char(UNIT)
+            try:
+                unit = await read_unit(client, unit_setting)
+            except ERRORS as err:
+                if att_code(err) != 2:
+                    raise
+                # The probe is a separate characteristic. Never guess its scale.
+                stage = "probe_read"
+                await client.read_gatt_char(PROBE)
+                return connection_error("unit_read", err, details)
             stage = "unit_format"
             unit = normalize_unit(unit)
             stage = "probe_read"
@@ -189,9 +202,11 @@ class MiniFlow(config_entries.ConfigFlow, domain=DOMAIN):
                  if self.source == config_entries.SOURCE_RECONFIGURE else None)
         errors = {}
         pair = False
+        unit = entry.data.get("unit", "auto") if entry else "auto"
         details = {"diagnostic": ""}
         if user_input is not None:
             pair = user_input["pair"]
+            unit = user_input.get("unit", unit)
             key = user_input.get("key", "").strip()
             if entry and not key and not user_input.get("clear_key"):
                 key = entry.data.get("key", "")
@@ -204,12 +219,12 @@ class MiniFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if coordinator and not coordinator.closed:
                     async with coordinator.lock:
                         await coordinator.disconnect()
-                        error = await verify(self.hass, self.address, pair, key, details)
+                        error = await verify(self.hass, self.address, pair, key, details, unit)
                 else:
-                    error = await verify(self.hass, self.address, pair, key, details)
+                    error = await verify(self.hass, self.address, pair, key, details, unit)
                 if not error:
                     # The adapter retains the bond. Do not pair on every reconnect.
-                    data = {CONF_ADDRESS: self.address, "key": key, "pair": False}
+                    data = {CONF_ADDRESS: self.address, "key": key, "pair": False, "unit": unit}
                     if entry:
                         return self.async_update_reload_and_abort(entry, data_updates=data)
                     self._abort_if_unique_id_configured()
@@ -219,6 +234,13 @@ class MiniFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = error
 
         fields = {
+            vol.Required("unit", default=unit): selector.SelectSelector(
+                selector.SelectSelectorConfig(options=[
+                    {"value": "auto", "label": "Automatic"},
+                    {"value": "celsius", "label": "Celsius (°C)"},
+                    {"value": "fahrenheit", "label": "Fahrenheit (°F)"},
+                ], mode=selector.SelectSelectorMode.DROPDOWN)
+            ),
             vol.Required("pair", default=pair): bool,
             vol.Optional("key"): selector.TextSelector(
                 selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)

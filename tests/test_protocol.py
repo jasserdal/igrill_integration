@@ -25,6 +25,13 @@ class MiniTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(p.decode_temperature(bytes([212, 0]), bytes([0])), 100)
         self.assertEqual(p.decode_temperature(bytes([251, 255]), bytes([1])), -5)
 
+    async def test_manual_units_during_polling(self):
+        self.client.read_gatt_char.side_effect = [bytes([68, 0]), bytes([68, 0])]
+        self.assertEqual(await p.read_probe(self.client, "fahrenheit"), 20)
+        self.assertEqual(await p.read_probe(self.client, "celsius"), 68)
+        for call in self.client.read_gatt_char.await_args_list:
+            self.assertEqual(call.args, (p.PROBE,))
+
     def test_missing_probe(self):
         self.assertIsNone(p.decode_temperature(bytes([48, 248]), bytes([1])))
 

@@ -71,7 +71,7 @@ class MiniCoordinator(DataUpdateCoordinator[Reading]):
             data = self.config_entry.data
             await initialize(self.client, data.get("key", ""), data.get("pair", False))
             self.next_battery = 0
-        temperature = await read_probe(self.client)
+        temperature = await read_probe(self.client, self.config_entry.data.get("unit", "auto"))
         if monotonic() >= self.next_battery:
             try:
                 self.battery = await read_battery(self.client)
